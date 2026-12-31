@@ -802,50 +802,170 @@ html {
   order: -1;
   margin-right: auto;
 }
+
 .opening {
   min-height: 100svh;
-  display: grid;
-  place-items: center;
   background: var(--paper);
-  text-align: center;
+  padding: 28px 5%;
 }
-.opening .brand {
-  justify-content: center;
-  font-size: 26px;
+.skeletonFrame {
+  max-width: 1230px;
+  margin: auto;
 }
-.loadingTrack {
-  position: relative;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--rule);
-  margin: 24px auto 16px;
-  width: 214px;
+.openingStatus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--ink);
 }
-.loadingTrack::after {
-  content: "";
-  position: absolute;
-  background: var(--teal);
-  inset: 0 68% 0 0;
-  animation: loadSlide 1.1s ease-in-out infinite alternate;
-}
-.opening p {
-  font-size: 14px;
+.openingStatus p {
   color: var(--muted);
+  font-size: 13px;
 }
-@keyframes loadSlide {
+.placeholders {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: clamp(56px, 13vh, 150px) 0;
+}
+.placeholder {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+.placeholder > * {
+  display: block;
+  padding: 0;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(
+    110deg,
+    var(--subtle) 36%,
+    var(--surface) 50%,
+    var(--subtle) 64%
+  );
+  background-size: 250% 100%;
+  animation: shimmer 1.65s linear infinite;
+}
+.placeholder i {
+  width: 35%;
+  height: 10px;
+}
+.placeholder b {
+  width: 76%;
+  height: 28px;
+  margin-bottom: 13px;
+}
+.placeholder span:last-of-type {
+  width: 65%;
+}
+.placeholder strong {
+  width: 38%;
+  height: 42px;
+  border-radius: 22px;
+  margin-top: 20px;
+}
+.placeholder:last-child,
+[data-view="review"] .placeholder {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  padding: clamp(20px, 3vw, 44px);
+}
+[data-view="landing"] .placeholder:first-child b {
+  height: clamp(45px, 5vw, 72px);
+}
+[data-view="landing"] .placeholder:first-child b::after {
+  content: "";
+  display: block;
+  background: inherit;
+  height: 100%;
+  width: 118%;
+  border-radius: inherit;
+  transform: translateY(120%);
+}
+[data-view="landing"] .placeholder:first-child b {
+  margin-bottom: clamp(65px, 7vw, 100px);
+}
+[data-view="workspace"] .placeholders {
+  grid-template-columns: 18% 1fr;
+  gap: 4%;
+  padding-top: 48px;
+  align-items: start;
+}
+[data-view="workspace"] .placeholder:last-child span {
+  height: 54px;
+}
+[data-view="auth"] .placeholders {
+  display: block;
+  max-width: 440px;
+  margin: auto;
+}
+[data-view="auth"] .placeholder span {
+  height: 42px;
+}
+.inlineSkeleton .placeholders {
+  padding: 24px 0;
+  gap: 24px;
+}
+[data-view="review"] .placeholders {
+  grid-template-columns: 1fr;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
   to {
-    transform: translateX(213%);
+    background-position: -70% 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .loadingTrack::after {
-    animation: none;
-    inset: 0;
-    opacity: 0.6;
+@media (max-width: 900px) {
+  .skeletonFrame .placeholders {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    max-width: 580px;
+    margin: auto;
   }
-  .requestBody blockquote {
+  [data-view="workspace"] .placeholder:first-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .heroSpread .intro {
     animation: none;
+  }
+  .heroSpread .intro > *,
+  .workspaceTitle > :is(.eyebrow, h1, p),
+  .hub h1,
+  .public h1,
+  .access h1,
+  .openingStatus p,
+  .requestBody h2 {
+    animation: textArrival 0.48s cubic-bezier(0.21, 0.72, 0.24, 1) backwards;
+  }
+  .heroSpread .intro h1,
+  .workspaceTitle h1 {
+    animation-delay: 65ms;
+  }
+  .heroSpread .intro p,
+  .workspaceTitle p:not(.eyebrow) {
+    animation-delay: 135ms;
+  }
+  .heroSpread .intro .actions {
+    animation-delay: 195ms;
+  }
+}
+@keyframes textArrival {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 @media (max-width: 1120px) {
@@ -981,8 +1101,8 @@ html {
   width: 1em;
   height: 1em;
   color: white;
-  animation: driftDown linear infinite;
-  filter: drop-shadow(0 1px 2px #10473e42);
+  animation: driftDown var(--fall-time) linear var(--fall-offset) infinite;
+  filter: drop-shadow(0 1px 2px #10473e66);
 }
 .snowField span:empty {
   background: #fff;
@@ -1009,6 +1129,7 @@ html {
   }
 }
 .winterTools {
+  min-height: 34px;
   position: absolute;
   top: 83px;
   right: 5%;
@@ -1209,8 +1330,15 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snowField,
-  .winterTools .snowToggle {
+  .snowField[data-paused="true"] {
     display: none;
+  }
+  /* Only an explicit click can start snow when reduced motion is enabled. */
+  .snowField[data-paused="false"] span {
+    animation-name: driftDown !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    animation-duration: var(--fall-time) !important;
+    animation-delay: var(--fall-offset) !important;
   }
 }

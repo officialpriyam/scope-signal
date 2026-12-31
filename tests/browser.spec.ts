@@ -403,6 +403,7 @@ test("loading state follows the session request", async ({ page: p }) => {
   await p.goto("/");
   try {
     await expect(p.getByText("Opening ScopeSignal…")).toBeVisible();
+    await expect(p.locator(".opening .placeholder")).toHaveCount(2);
   } finally {
     release();
   }
@@ -495,6 +496,15 @@ test("winter greeting follows local midnight and samples explain later requests"
   await expect(p.locator(".caseIntro")).toContainText("weekend bookings");
   await p.clock.fastForward(7 * 86400000);
   await expect(greeting).toHaveCount(0);
+  await p.getByRole("button", { name: "Resume snowfall" }).click();
+  await expect(p.locator(".snowField")).toBeVisible();
+  await expect(p.locator(".snowField span").first()).toHaveCSS(
+    "animation-name",
+    "driftDown",
+  );
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.clock.fastForward(120 * 86400000);
+  await expect(p.locator(".snowField")).toBeVisible();
 });
 
 test("project shortcuts open the right panel and focus the requested section", async ({

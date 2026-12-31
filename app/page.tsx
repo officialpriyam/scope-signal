@@ -23,6 +23,7 @@ import { Settings as Gear } from "lucide-react";
 import { Agreement, Gate, Settings, Legal, termsVersion } from "./account";
 import { ConsentRequired } from "./model";
 import Loading from "./loading";
+import { Skeleton } from "./skeleton";
 import { Status } from "./status";
 import { RequestError } from "./model";
 import Desk from "./desk";
@@ -132,10 +133,20 @@ function Access({ run }: { run: Run }) {
 }
 function Review({ token, run }: { token: string; run: Run }) {
   const [agreed, setAgreed] = useState(false);
-  const [info, set] = useState<{ name: string; questions: Question[] }>();
+  const [info, set] = useState<{
+    name: string;
+    questions: Question[];
+  } | null>();
   const [done, save] = useState<Record<string, string>>({});
   useEffect(() => {
-    run(async () => set(await api("/review", { token })));
+    run(async () => {
+      try {
+        set(await api("/review", { token }));
+      } catch (error) {
+        set(null);
+        throw error;
+      }
+    });
   }, [token, run]);
   return (
     <main className="public">
@@ -144,7 +155,13 @@ function Review({ token, run }: { token: string; run: Run }) {
         <Theme />
       </header>
       <p className="eyebrow">Client review</p>
-      <h1>{info?.name}</h1>
+      {info ? (
+        <h1>{info.name}</h1>
+      ) : info === null ? (
+        <button onClick={() => location.reload()}>Retry review</button>
+      ) : (
+        <Skeleton view="review" />
+      )}
       {info && (
         <p>
           {info.questions.length
@@ -542,7 +559,21 @@ function Page() {
           error ? (
             <Status code={503} retry={() => run(reload)} />
           ) : (
-            <Loading />
+            <Skeleton
+              view={
+                query.has("auth")
+                  ? "auth"
+                  : [
+                        "dashboard",
+                        "project",
+                        "projects",
+                        "settings",
+                        "samples",
+                      ].some((key) => query.has(key))
+                    ? "workspace"
+                    : "landing"
+              }
+            />
           )
         ) : !home && query.has("samples") ? (
           <main className="guestLibrary">

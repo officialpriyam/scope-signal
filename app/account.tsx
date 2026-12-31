@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Skeleton } from "./skeleton";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -316,12 +317,21 @@ export function Settings({
   run: Run;
   reload: () => Promise<void>;
 }) {
-  const [a, set] = useState<Account>(),
+  const [a, set] = useState<Account | null>(),
     [notice, say] = useState("");
   useEffect(() => {
-    run(async () => set(await api<Account>("/account")));
+    run(async () => {
+      try {
+        set(await api<Account>("/account"));
+      } catch (error) {
+        set(null);
+        throw error;
+      }
+    });
   }, [run]);
-  if (!a) return <p>Loading your account…</p>;
+  if (a === null)
+    return <button onClick={() => location.reload()}>Retry account</button>;
+  if (!a) return <Skeleton view="account" />;
   function refresh(message: string) {
     return async () => {
       set(await api<Account>("/account"));

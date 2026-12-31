@@ -1,6 +1,6 @@
 import { FileDownload } from "./download";
 import { Theme } from "./theme";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import samples from "../backend/samples.json";
@@ -148,22 +148,25 @@ function SampleDesk({ signed }: { signed: boolean }) {
 const repo = "https://github.com/officialpriyam/scope-signal";
 
 function Winter() {
-  const [season, setSeason] = useState<"off" | "winter" | "newYear">("off");
-  const [paused, pause] = useState(false);
+  const [newYear, setNewYear] = useState(false);
+  const [paused, pause] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => pause(preference.matches);
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     let timer: number;
     function sync() {
       clearTimeout(timer);
       const now = new Date();
       const january = now.getMonth() === 0 && now.getDate() <= 7;
-      const snow = now.getMonth() === 11 || january;
-      setSeason(
-        january && now.getFullYear() === 2027
-          ? "newYear"
-          : snow
-            ? "winter"
-            : "off",
-      );
+      setNewYear(january && now.getFullYear() === 2027);
       const tomorrow = new Date(
         now.getFullYear(),
         now.getMonth(),
@@ -181,20 +184,21 @@ function Winter() {
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
-  if (season === "off") return null;
   return (
     <>
       <div aria-hidden="true" className="snowField" data-paused={paused}>
-        {Array.from({ length: 64 }, (_, i) => (
+        {Array.from({ length: 76 }, (_, i) => (
           <span
             key={i}
-            style={{
-              left: ((i * 37.7) % 100) + "%",
-              fontSize: 3 + ((i * 11) % 12),
-              animationDuration: 10 + ((i * 7) % 13) + "s",
-              animationDelay: -((i * 5.17) % 22) + "s",
-              opacity: 0.32 + (i % 6) * 0.1,
-            }}
+            style={
+              {
+                left: ((i * 37.7) % 100) + "%",
+                fontSize: 5 + ((i * 11) % 13),
+                "--fall-time": 10 + ((i * 7) % 13) + "s",
+                "--fall-offset": -((i * 5.17) % 22) + "s",
+                opacity: 0.5 + (i % 6) * 0.09,
+              } as CSSProperties
+            }
           >
             {i % 3 === 0 ? <Snowflake /> : null}
           </span>
@@ -202,7 +206,7 @@ function Winter() {
       </div>
       <div className="winterTools">
         <div role="status">
-          {season === "newYear" && (
+          {newYear && (
             <span className="greeting">
               <Snowflake /> Happy New Year 2027!
             </span>

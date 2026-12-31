@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: scope
+      POSTGRES_DB: scopesignal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a random hex string}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scope -d scopesignal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: ${IMAGE_ROOT:-scopesignal}/api:${IMAGE_TAG:-local}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://scope:${POSTGRES_PASSWORD}@db:5432/scopesignal
+    command: ["alembic", "upgrade", "head"]
+  api:
+    image: ${IMAGE_ROOT:-scopesignal}/api:${IMAGE_TAG:-local}
+    build:
+      context: .
+      target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql+psycopg://scope:${POSTGRES_PASSWORD}@db:5432/scopesignal
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_MODEL: ${SARVAM_MODEL:-sarvam-105b}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      MAX_BYTES: ${MAX_BYTES:-5242880}
+      MAX_PAGES: ${MAX_PAGES:-30}
+      MAX_TEXT: ${MAX_TEXT:-30000}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    image: ${IMAGE_ROOT:-scopesignal}/web:${IMAGE_TAG:-local}
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  data:

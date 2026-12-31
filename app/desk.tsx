@@ -1,3 +1,4 @@
+import { readProgress, Attempt, AttemptStatus } from "./progress";
 import { useConfirmation } from "./confirm";
 import { FileDownload } from "./download";
 import { useSearchParams } from "next/navigation";
@@ -118,6 +119,7 @@ export default function Desk({
   reload: () => Promise<void>;
 }) {
   const [ask, confirmation] = useConfirmation();
+  const [attempt, setAttempt] = useState<Attempt>();
   const [comparing, compare] = useState(false);
   const view = useSearchParams().get("view");
   const sample = samples.find((s) => s.key === w.project.sample_key);
@@ -151,6 +153,9 @@ export default function Desk({
       target?.scrollIntoView({ block: "start" });
     });
   }
+  const lastAI = w.events.find(
+    (e) => e.action === (tab === 3 ? "Compared message" : "Extracted draft"),
+  );
   const active = d.items.filter((i) => i.approval !== "SUPERSEDED");
   return (
     <>
@@ -201,6 +206,17 @@ export default function Desk({
           );
         })}
       </nav>
+      {(tab === 0 || tab === 3) &&
+        !comparing &&
+        Array.isArray(lastAI?.detail.failures) &&
+        lastAI.detail.failures.length > 0 && (
+          <AttemptStatus
+            attempt={{
+              model: String(lastAI.detail.provider),
+              failures: lastAI.detail.failures,
+            }}
+          />
+        )}
       {tab === 0 && (
         <div className="columns">
           <div>
@@ -419,12 +435,26 @@ export default function Desk({
                       "message",
                     );
                     run(async () => {
+                      setAttempt(undefined);
                       compare(true);
                       try {
-                        await api(base + "/changes", {
-                          message,
-                          revision: p.revision,
-                        });
+                        const response = await fetch(
+                          "/api" + base + "/changes?stream=true",
+                          {
+                            method: "POST",
+                            headers: {
+                              "X-Scope": "1",
+                              "Content-Type": "application/json",
+                            },
+                            credentials: "same-origin",
+                            redirect: "error",
+                            body: JSON.stringify({
+                              message,
+                              revision: p.revision,
+                            }),
+                          },
+                        );
+                        await readProgress(response, setAttempt);
                         await reload();
                       } finally {
                         compare(false);
@@ -464,10 +494,9 @@ export default function Desk({
                   {providers.length ? (
                     <p>
                       AI compares this message with the confirmed item titles in
-                      v{p.version}. Both are sent to{" "}
-                      {providers.join(" and, if unavailable, ")} and the
-                      selected model provider. Review each suggestion before
-                      changing the draft.
+                      v{p.version}. Each retry can send the same text to another
+                      enabled model. Provider order: {providers.join(" → ")}.
+                      Review each suggestion before changing the draft.
                     </p>
                   ) : (
                     <p>
@@ -475,6 +504,7 @@ export default function Desk({
                       changes.
                     </p>
                   )}
+                  {comparing && attempt && <AttemptStatus attempt={attempt} />}
                   <button disabled={!providers.length} className="primary">
                     {comparing ? (
                       <span className="actions" role="status">

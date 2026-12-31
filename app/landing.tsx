@@ -77,7 +77,7 @@ const help = [
   ],
   [
     "Where does my request go?",
-    "ScopeSignal stores original files and parsed text in PostgreSQL. Live analysis sends extracted text to OpenRouter and its model provider. When enabled, Sarvam can process the request if OpenRouter is unavailable. Change Radar shares the follow-up message and confirmed scope titles with these providers. Their data policies apply. Only submit material you have permission to share.",
+    "ScopeSignal stores original files and parsed text in PostgreSQL. Live analysis sends extracted text to OpenRouter and its model provider. When enabled, Sarvam and NVIDIA can process the same request if a previous model fails validation or is unavailable. Change Radar shares the follow-up message and confirmed scope titles with these providers. Their data policies apply. Only submit material you have permission to share.",
   ],
   [
     "Can AI approve a requirement?",

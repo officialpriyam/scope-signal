@@ -297,6 +297,9 @@ test("account consent, preferences, password and permanent deletion", async ({
   await p.getByLabel("Organisation").fill("River Studio");
   await p.locator("select[name=link_days]").selectOption("3");
   await p.locator("input[name=allow_sarvam]").uncheck();
+  const nvidia = p.getByLabel("Allow NVIDIA processing");
+  await expect(nvidia).not.toBeChecked();
+  await nvidia.check();
   await p.getByText("Save preferences").click();
   await expect(
     p.getByText("Preferences saved.", { exact: false }),
@@ -304,6 +307,7 @@ test("account consent, preferences, password and permanent deletion", async ({
   await p.reload();
   await expect(p.getByLabel("Display name")).toHaveValue("Alex River");
   await expect(p.locator("input[name=allow_sarvam]")).not.toBeChecked();
+  await expect(nvidia).toBeChecked();
   await expect(p.locator("select[name=link_days]")).toHaveValue("3");
   await p.screenshot({
     animations: "disabled",

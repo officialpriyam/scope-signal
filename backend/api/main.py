@@ -268,13 +268,14 @@ def session_status(user: Signed) -> dict[str, bool | str]:
 
 @app.get("/projects", response_model=views.Home)
 def projects(db: DB, user: Actor):
+    choices = providers(user.allow_sarvam, user.allow_nvidia)
     return dict(
         email=user.email,
         owner_id=user.id,
         display_name=user.display_name,
         organization=user.organization,
         link_days=user.link_days,
-        providers=[p.label for p in providers(user.allow_sarvam)],
+        providers=list(dict.fromkeys(p.label for p in choices)),
         projects=[
             dict(row)
             for row in db.execute(
@@ -301,10 +302,7 @@ def projects(db: DB, user: Actor):
             ).mappings()
         ],
         sample=sample,
-        live=bool(
-            os.getenv("OPENROUTER_API_KEY")
-            or (user.allow_sarvam and os.getenv("SARVAM_API_KEY"))
-        ),
+        live=bool(choices),
         limit=upload_limit(),
         pages=int(os.getenv("MAX_PAGES", "30")),
         length=int(os.getenv("MAX_TEXT", "30000")),
@@ -412,7 +410,7 @@ async def analysis(
     if p.draft:
         raise HTTPException(409, "Intake already complete.")
     pid = p.id
-    allow_sarvam = user.allow_sarvam
+    choices = providers(user.allow_sarvam, user.allow_nvidia)
     db.rollback()
     data = bytearray()
     async for block in request.stream():
@@ -429,25 +427,19 @@ async def analysis(
             bytes(data),
             request.headers.get("content-type", ""),
         )
-        candidates = None
-        async for label, result in attempts(
-            allow_sarvam, lambda provider: provider.propose(source.id, source.parts)
-        ):
-            if result is None:
-                yield "sarvam" if label == "Sarvam" else "extracting"
+
+        async def extract(provider):
+            result = await provider.propose(source.id, source.parts)
+            return await run_in_threadpool(ground, result, source.id, source.parts)
+
+        async for event, draft in attempts(choices, extract):
+            if draft is None:
+                yield event
             else:
-                source.provider = label
-                candidates = result
-        if candidates is None:
-            raise HTTPException(502, "No extraction returned.")
-        yield "checking"
-        try:
-            draft = await run_in_threadpool(ground, candidates, source.id, source.parts)
-        except ValueError:
-            raise HTTPException(
-                422,
-                "Could not verify the proposed evidence. Shorten the request or remove repeated passages and retry.",
-            ) from None
+                source.provider = event["model"]
+                failures = event["failures"]
+                yield "checking"
+                break
         yield "saving"
 
         def save():
@@ -461,20 +453,33 @@ async def analysis(
                 raise HTTPException(409, "Reload this project.")
             project.draft = dict(**draft, file=source.name, name=project.name)
             db.add(source)
-            record(db, project, user, "Extracted draft", provider=source.provider)
+            record(
+                db,
+                project,
+                user,
+                "Extracted draft",
+                provider=source.provider,
+                failures=failures,
+            )
 
         await run_in_threadpool(save)
         yield "done"
 
-    if not stream:
-        async for _ in stages():
-            pass
-        return None
+    if stream:
+        return stream_stages(stages())
+    async for _ in stages():
+        pass
+    return None
 
+
+def stream_stages(stages):
     async def events():
         try:
-            async for stage in stages():
-                yield json.dumps({"stage": stage}) + "\n"
+            async for stage in stages:
+                yield (
+                    json.dumps(stage if isinstance(stage, dict) else {"stage": stage})
+                    + "\n"
+                )
         except HTTPException as exc:
             yield (
                 json.dumps(
@@ -757,7 +762,9 @@ def resolve_comparison(result, statements, baseline):
 
 
 @app.post("/projects/{pid}/changes")
-async def changes(p: Owned, user: Actor, db: DB, data: Message, request: Request):
+async def changes(
+    p: Owned, user: Actor, db: DB, data: Message, request: Request, stream: bool = False
+):
     """Classify exact message statements against confirmed titles. Save only after rechecking the revision."""
     fresh(p, data)
     v = db.scalar(
@@ -771,20 +778,20 @@ async def changes(p: Owned, user: Actor, db: DB, data: Message, request: Request
     ]
     if not 1 <= len(statements) <= 25:
         raise HTTPException(422, "Provide 1 to 25 short statements.")
-    pid, owner, enabled = p.id, user.id, user.allow_sarvam
+    pid, owner = p.id, user.id
+    choices = providers(user.allow_sarvam, user.allow_nvidia)
     db.rollback()
-    results = []
-    async for label, result in attempts(
-        enabled,
-        lambda provider: provider.compare([x["title"] for x in baseline], statements),
-    ):
-        if result is not None:
-            results = list(resolve_comparison(result, statements, baseline))
-            model = label
-    if not results:
-        raise HTTPException(502, "No comparison returned.")
 
-    def save():
+    async def compare(provider):
+        result = await provider.compare([x["title"] for x in baseline], statements)
+        try:
+            return list(resolve_comparison(result, statements, baseline))
+        except HTTPException as exc:
+            if exc.status_code != 422:
+                raise
+            raise ValueError("Invalid comparison") from None
+
+    def save(results, model, failures):
         current(verify_session(request, db))
         project = db.scalar(
             select(Project)
@@ -813,7 +820,25 @@ async def changes(p: Owned, user: Actor, db: DB, data: Message, request: Request
             version=project.version,
             count=len(results),
             provider=model,
+            failures=failures,
         )
 
-    await run_in_threadpool(save)
-    return {"provider": model}
+    async def stages():
+        async for event, results in attempts(choices, compare):
+            if results is None:
+                yield event
+            else:
+                await run_in_threadpool(
+                    save, results, event["model"], event["failures"]
+                )
+                yield {
+                    "stage": "done",
+                    "provider": event["model"],
+                    "failures": event["failures"],
+                }
+
+    if stream:
+        return stream_stages(stages())
+    async for event in stages():
+        if event["stage"] == "done":
+            return {"provider": event["provider"], "failures": event["failures"]}

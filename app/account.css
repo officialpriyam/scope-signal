@@ -717,3 +717,25 @@ button.motionToggle {
   );
   animation-duration: 1.25s;
 }
+
+.aiRoute {
+  padding: 12px 15px;
+  margin: 12px 0;
+  background: var(--accent-bg);
+  border-left: 3px solid var(--teal);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  color: var(--teal);
+  font-size: 13px;
+}
+.aiRoute small,
+.progressPanel .aiRoute small {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.progressPanel:has(.aiRoute) {
+  max-height: 90dvh;
+  overflow: auto;
+}

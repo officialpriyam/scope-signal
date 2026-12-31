@@ -28,6 +28,8 @@ if (
 schema = "scope_test_" + secrets.token_hex(12)
 os.environ["OPENROUTER_API_KEY"] = ""
 os.environ["SARVAM_API_KEY"] = ""
+os.environ["NVIDIA_API_KEY"] = ""
+os.environ["OPENROUTER_FALLBACK_MODEL"] = ""
 os.environ["COOKIE_SECURE"] = "false"
 os.environ["DATABASE_URL"] = target.update_query_dict(
     {"options": f"-csearch_path={schema}"}

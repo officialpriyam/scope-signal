@@ -74,6 +74,7 @@ class Profile(Strict):
     display_name: str = Field(max_length=70, pattern=r"^[^\x00-\x1f]*$")
     organization: str = Field(max_length=100, pattern=r"^[^\x00-\x1f]*$")
     allow_sarvam: bool = Field(strict=True)
+    allow_nvidia: bool = Field(default=False, strict=True)
     link_days: Literal[1, 3, 7, 14]
 
 
@@ -96,6 +97,7 @@ class Account(Profile):
     terms_version: str | None
     sessions: int
     active_links: int
+    nvidia: bool
     sarvam: bool
     openrouter: bool
 
@@ -122,6 +124,8 @@ def account(user: Signed, db: DB):
         accepted_at=user.accepted_at,
         link_days=user.link_days,
         allow_sarvam=user.allow_sarvam,
+        allow_nvidia=user.allow_nvidia,
+        nvidia=bool(os.getenv("NVIDIA_API_KEY")),
         sessions=db.scalar(
             select(func.count())
             .select_from(Login)
@@ -156,6 +160,8 @@ def profile(data: Profile, user: Actor, db: DB):
     user.organization = data.organization.strip()
     user.link_days = data.link_days
     user.allow_sarvam = data.allow_sarvam
+    if "allow_nvidia" in data.model_fields_set:
+        user.allow_nvidia = data.allow_nvidia
     db.commit()
     return {"ok": True}
 

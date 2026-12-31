@@ -73,14 +73,13 @@ export function Legal({ privacy }: { privacy: boolean }) {
             <h2>AI processing</h2>
             <p>
               Live analysis sends extracted text, source identifiers and
-              location labels to OpenRouter and its model provider. When Sarvam
-              is enabled it can receive the same material if the primary service
-              is unavailable, including a timeout after the first provider
-              received the text. If only Sarvam is configured, it handles live
-              analysis directly. You can disable Sarvam in settings. Change
-              Radar sends the later message and confirmed item titles, which may
-              include accepted answers, to the same providers. Browsing samples
-              does not send them for analysis.
+              location labels to the enabled models. OpenRouter and its model
+              provider, Sarvam and NVIDIA can each receive the same text if
+              earlier attempts time out, fail, or return unusable evidence. You
+              control Sarvam and NVIDIA access in settings. NVIDIA is off by
+              default. Change Radar sends the later message and confirmed item
+              titles, which may include accepted answers, to the same providers.
+              Browsing samples does not send them for analysis.
             </p>
             <p>
               Providers may process or retain requests under their own policies.
@@ -91,6 +90,13 @@ export function Legal({ privacy }: { privacy: boolean }) {
               and{" "}
               <a href="https://www.sarvam.ai/privacy-policy" rel="noreferrer">
                 Sarvam
+              </a>{" "}
+              and{" "}
+              <a
+                href="https://www.nvidia.com/en-us/about-nvidia/privacy-policy/"
+                rel="noreferrer"
+              >
+                NVIDIA
               </a>
               . Do not include secrets or unnecessary personal information in
               requests.
@@ -193,8 +199,8 @@ export function Gate({ run, error }: { run: Run; error: string }) {
         <p>
           Your workspace stores project files and decisions. AI analysis can
           send request text, later messages and approved item titles to
-          OpenRouter and its model provider or Sarvam. You control Sarvam access
-          in settings.
+          OpenRouter and its model provider, Sarvam or NVIDIA. You control
+          backup access in settings.
         </p>
         <form
           onSubmit={(e) => {
@@ -306,6 +312,8 @@ type Account = {
   terms_version: string;
   accepted_at: number;
   link_days: number;
+  nvidia: boolean;
+  allow_nvidia: boolean;
   allow_sarvam: boolean;
   openrouter: boolean;
   sarvam: boolean;
@@ -391,6 +399,7 @@ export function Settings({
                       organization: f.get("organization"),
                       link_days: Number(f.get("link_days")),
                       allow_sarvam: f.has("allow_sarvam"),
+                      allow_nvidia: f.has("allow_nvidia"),
                     },
                     "PATCH",
                   );
@@ -435,7 +444,8 @@ export function Settings({
                 </h3>
                 <small>
                   OpenRouter {a.openrouter ? "configured" : "not configured"} ·
-                  Sarvam {a.sarvam ? "configured" : "not configured"}
+                  Sarvam {a.sarvam ? "configured" : "not configured"} · NVIDIA{" "}
+                  {a.nvidia ? "configured" : "not configured"}
                 </small>
                 <label className="check">
                   <input
@@ -446,10 +456,22 @@ export function Settings({
                   Allow Sarvam processing
                 </label>
                 <p>
-                  When OpenRouter cannot serve a request, the same extracted
-                  text can be sent to Sarvam. If OpenRouter is unconfigured,
-                  Sarvam can process it directly. Disabling this affects future
-                  analyses.
+                  Enabled providers can receive the same input if another model
+                  fails or returns unverifiable evidence. Changes apply to
+                  future requests.
+                </p>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    name="allow_nvidia"
+                    defaultChecked={a.allow_nvidia}
+                  />
+                  Allow NVIDIA processing
+                </label>
+                <p>
+                  Allow Nemotron 3.5 Super and Lightning to process extracted
+                  client text or follow-up messages and approved titles. NVIDIA
+                  runs after other enabled providers.
                 </p>
               </div>
               <button className="primary">Save preferences</button>

@@ -638,7 +638,13 @@ def test_fallback(monkeypatch):
         )
 
     monkeypatch.setattr(Router, "propose", bad)
-    assert submit().status_code == 422
+    monkeypatch.setattr(Sarvam, "propose", bad)
+    rejected = submit()
+    assert rejected.status_code == 422
+    assert "All available AI models failed" in rejected.text
+    assert "OpenRouter" in rejected.text and "Sarvam" in rejected.text
+    assert not c.get(path).json()["sources"]
+    monkeypatch.setattr(Sarvam, "propose", Mock.propose)
     monkeypatch.setattr(Router, "propose", down)
     prefs = dict(
         display_name="Studio", organization="Org", link_days=3, allow_sarvam=False
@@ -923,3 +929,75 @@ def test_router_receives_no_database_source_id(monkeypatch, alias):
     else:
         with pytest.raises(ValueError):
             asyncio.run(call)
+
+
+def test_nvidia_failover_and_privacy(monkeypatch):
+    import json
+
+    from backend.api.extract import Nvidia
+
+    c = client()
+    monkeypatch.setenv("NVIDIA_API_KEY", "never-print-this")
+    assert c.get("/projects").json()["providers"] == ["OpenRouter"]
+    assert c.patch(
+        "/account",
+        json=dict(
+            display_name="",
+            organization="",
+            link_days=3,
+            allow_sarvam=False,
+            allow_nvidia=True,
+        ),
+    ).is_success
+    assert c.get("/projects").json()["providers"] == ["OpenRouter", "NVIDIA"]
+    calls = []
+
+    async def attempt(self, sid, parts):
+        calls.append(self.name)
+        if isinstance(self, Nvidia):
+            if "super" in self.name:
+                raise httpx.ReadTimeout("never-print-this")
+            return await Mock.propose(self, sid, parts)
+        invalid = await Mock.propose(self, sid, parts)
+        invalid.items[0].quote = "No such quote"
+        return invalid
+
+    monkeypatch.setattr(Router, "propose", attempt)
+    path = "/projects/" + c.get("/projects").json()["projects"][0]["id"]
+    r = c.post(
+        path + "/analysis?stream=true",
+        content=sample,
+        headers={"content-type": "text/plain"},
+    )
+    events = [json.loads(line) for line in r.text.splitlines()]
+    assert events[-1]["stage"] == "done" and len(calls) == 3
+    assert "never-print-this" not in r.text
+    assert len(events[3]["failures"]) == 2
+    view = c.get(path).json()
+    assert len(view["sources"]) == 1
+    assert "lightning" in view["sources"][0]["provider"]
+    assert len(view["events"][0]["detail"]["failures"]) == 2
+
+
+def test_change_failover(monkeypatch):
+    import json
+
+    c, path = approved()
+    before = c.get(path).json()
+    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", "test-backup")
+
+    async def classify(self, *args):
+        if self.name != "test-backup":
+            return Changes(changes=[dict(statement=0, kind="Modified", baseline=999)])
+        return Changes(changes=[dict(statement=0, kind="Added", baseline=-1)])
+
+    monkeypatch.setattr(Router, "compare", classify)
+    r = c.post(
+        path + "/changes?stream=true",
+        json=dict(message="Add a blog.", revision=before["project"]["revision"]),
+    )
+    events = [json.loads(x) for x in r.text.splitlines()]
+    assert events[-1]["stage"] == "done"
+    assert events[-1]["provider"] == "OpenRouter / test-backup"
+    assert len(events[-1]["failures"]) == 1
+    assert c.get(path).json()["versions"] == before["versions"]

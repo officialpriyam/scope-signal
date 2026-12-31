@@ -314,57 +314,100 @@ def ground(result, sid, parts):
     return dict(items=items, gaps=gaps)
 
 
-def providers(allow_sarvam: bool):
+class Nvidia(Router):
+    label = "NVIDIA"
+    url = "https://integrate.api.nvidia.com/v1/chat/completions"
+    options = {"chat_template_kwargs": {"enable_thinking": False}}
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def headers(self):
+        return {"Authorization": "Bearer " + os.environ["NVIDIA_API_KEY"]}
+
+
+def providers(allow_sarvam: bool, allow_nvidia: bool = False):
     live: list[StructuredChat] = []
     if os.getenv("OPENROUTER_API_KEY"):
         live.append(Router())
+        alternate = os.getenv("OPENROUTER_FALLBACK_MODEL", "").strip()
+        if alternate and alternate != Router.name:
+            backup = Router()
+            backup.name = alternate
+            live.append(backup)
     if allow_sarvam and os.getenv("SARVAM_API_KEY"):
         live.append(Sarvam())
+    if allow_nvidia and os.getenv("NVIDIA_API_KEY"):
+        live.extend(
+            Nvidia(model)
+            for model in (
+                "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                "nvidia/nemotron-3.5-lightning-30b-a3b",
+            )
+        )
     return live
 
 
-async def attempts(allow_sarvam, operation):
-    """Emit provider identity before each attempt. Never retry invalid evidence."""
-    choices = providers(allow_sarvam)
+async def attempts(choices, operation):
+    """Try each permitted model once. Only a fully validated result can win."""
     if not choices:
         raise HTTPException(
             503,
             "No AI provider is configured and enabled. Check account settings or contact the workspace operator.",
         )
-    for i, provider in enumerate(choices):
-        yield provider.label, None
+    failed: list[str] = []
+    blocked: set[str] = set()
+    deadline = asyncio.get_running_loop().time() + 102
+    code = 504
+    for index, provider in enumerate(choices):
+        if provider.label in blocked:
+            continue
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            break
+        identity = f"{provider.label} / {provider.name}"
+        event = {
+            "stage": "sarvam" if provider.label == "Sarvam" else "extracting",
+            "model": identity,
+            "failures": failed.copy(),
+        }
+        yield event, None
+        slots = sum(p.label not in blocked for p in choices[index:])
+        budget = min(remaining / slots, 70 if len(choices) == 1 else 35)
         try:
-            async with asyncio.timeout(55 if len(choices) > 1 else 70):
+            async with asyncio.timeout(budget):
                 result = await operation(provider)
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
-            if i + 1 < len(choices) and (
-                status in (401, 402, 403, 404, 408, 429) or status >= 500
-            ):
-                continue
-            if status == 429:
-                raise HTTPException(
-                    429,
-                    f"{provider.label} is rate-limiting this model. Wait a minute and retry.",
-                ) from None
-            raise HTTPException(
-                502,
-                f"{provider.label} returned {status}. Check the model, key or quota and retry.",
-            ) from None
-        except (TimeoutError, httpx.RequestError) as exc:
-            if i + 1 < len(choices):
-                continue
-            if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
-                raise HTTPException(
-                    504, f"{provider.label} timed out. Retry or try a shorter request."
-                ) from None
-            raise HTTPException(
-                502, f"{provider.label} is unavailable. Retry shortly."
-            ) from None
+            if status in (401, 402, 403):
+                blocked.add(provider.label)
+            code = 429 if status == 429 else 502
+            reason = {
+                401: "key rejected",
+                402: "quota exhausted",
+                403: "access denied",
+                404: "model unavailable",
+                429: "rate limited",
+            }.get(status, f"HTTP {status}")
+        except TimeoutError, httpx.TimeoutException:
+            code, reason = 504, "timed out"
+        except httpx.RequestError:
+            code, reason = 502, "connection failed"
         except ValueError, TypeError, KeyError, IndexError:
-            raise HTTPException(
-                422,
-                "The AI response failed validation. Try a shorter request or retry.",
-            ) from None
-        yield f"{provider.label} / {provider.name}", result
-        return
+            code, reason = 422, "response failed validation"
+        else:
+            yield event, result
+            return
+        failed.append(f"{identity} ({reason})")
+    exhausted = (
+        "AI time limit reached"
+        if asyncio.get_running_loop().time() >= deadline
+        else "All available AI models failed"
+    )
+    raise HTTPException(
+        code,
+        exhausted
+        + ". "
+        + "; ".join(failed)
+        + ". Nothing was saved. Retry or check AI settings.",
+    )

@@ -33,7 +33,7 @@ import { Dashboard, Library } from "./dashboard";
 import { Theme } from "./theme";
 import { MotionToggle } from "./motion";
 import samples from "../backend/samples.json";
-import Progress, { analyse, Stage } from "./progress";
+import Progress, { analyse, Stage, Attempt } from "./progress";
 
 function Access({ run }: { run: Run }) {
   const query = useSearchParams();
@@ -234,6 +234,7 @@ function Intake({ home, w, run }: { home: Home; w?: Work; run: Run }) {
     (s) => s.key === (w ? w.project.sample_key : query.get("sample")),
   );
 
+  const [attempt, setAttempt] = useState<Attempt>();
   const [stage, show] = useState<Stage | null>(null);
   const [draftText, write] = useState(example?.request || "");
   const created = useRef("");
@@ -241,7 +242,7 @@ function Intake({ home, w, run }: { home: Home; w?: Work; run: Run }) {
   return (
     <div className="intake">
       <p className="eyebrow">{example ? "Sample project" : "Project intake"}</p>
-      {stage && <Progress stage={stage} />}
+      {stage && <Progress stage={stage} attempt={attempt} />}
       <h1>{w?.project.name || "New project"}</h1>
       {example ? (
         <div className="hint">
@@ -278,6 +279,7 @@ function Intake({ home, w, run }: { home: Home; w?: Work; run: Run }) {
               if (file.size > home.limit || !file.size)
                 throw Error("Check file size.");
 
+              setAttempt(undefined);
               show("preparing");
               try {
                 const id =
@@ -291,7 +293,7 @@ function Intake({ home, w, run }: { home: Home; w?: Work; run: Run }) {
                     })
                   ).id;
                 created.current = id;
-                await analyse(id, file, show);
+                await analyse(id, file, show, setAttempt);
                 location.replace(location.origin + "/?project=" + id);
               } catch (err) {
                 show(null);
@@ -369,9 +371,11 @@ function Intake({ home, w, run }: { home: Home; w?: Work; run: Run }) {
           )}
           {home.live ? (
             <p>
-              AI analysis sends extracted text to{" "}
-              {home.providers.join(" and, if unavailable, ")} and the selected
-              model provider. This can take a minute or two.
+              If a model fails, the next enabled model can receive the same
+              extracted text. Provider order: {home.providers.join(" → ")}.{" "}
+              <Link className="link" href="/?settings">
+                Manage backups
+              </Link>
             </p>
           ) : (
             <p role="status">

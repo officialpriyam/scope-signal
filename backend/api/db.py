@@ -64,6 +64,7 @@ class User(Base):
     password: Mapped[str]
     display_name: Mapped[str] = mapped_column(server_default="")
     organization: Mapped[str] = mapped_column(server_default="")
+    allow_nvidia: Mapped[bool] = mapped_column(server_default="false")
     allow_sarvam: Mapped[bool] = mapped_column(server_default="true")
     link_days: Mapped[int] = mapped_column(server_default="7")
     accepted_at: Mapped[int | None]

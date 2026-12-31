@@ -386,13 +386,7 @@ function Route() {
 }
 function Page() {
   const query = useSearchParams();
-  const [compact, setCompact] = useState(() => {
-    try {
-      return localStorage.getItem("scope-sidebar") === "compact";
-    } catch {
-      return false;
-    }
-  });
+  const [compact, setCompact] = useState(false);
   const toggleLabel = compact ? "Expand sidebar" : "Collapse sidebar";
   const [landing, setLanding] = useState<boolean>();
   const [failureCode, fail] = useState(0);
@@ -498,7 +492,14 @@ function Page() {
     }
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => run(reload), 0);
+    const timer = setTimeout(() => {
+      try {
+        setCompact(window.localStorage.getItem("scope-sidebar") === "compact");
+      } catch {
+        // Keep the expanded default when the browser blocks storage.
+      }
+      void run(reload);
+    }, 0);
     return () => clearTimeout(timer);
   }, [run, reload]);
   if (failureCode)

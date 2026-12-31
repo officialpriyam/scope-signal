@@ -333,6 +333,23 @@ test("account consent, preferences, password and permanent deletion", async ({
   expect((await p.request.get("/api/account")).status()).toBe(401);
 });
 
+test("sidebar still works when browser storage is blocked", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage blocked", "SecurityError");
+      },
+    });
+  });
+  await register(page);
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Expand sidebar" }),
+  ).toBeVisible();
+});
+
 test("sidebar collapses, remembers navigation and keeps mobile labels", async ({
   page: p,
 }) => {

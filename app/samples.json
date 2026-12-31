@@ -1,0 +1,56 @@
+[
+  {
+    "key": "cafe",
+    "name": "Café website",
+    "topic": "Launch scope",
+    "request": "I need a modern website for my cafe. It should be fast and work on phones. Maybe customers can order online. I need it soon.",
+    "check": "Check the phone requirement against its quote. Is online ordering definite? Look for a missing deadline and a measurable speed target.",
+    "answer": "No online ordering for launch. We only need the menu and directions.",
+    "later": "Please also add delivery tracking and a loyalty programme."
+  },
+  {
+    "key": "studio",
+    "name": "Studio booking",
+    "topic": "Conflicting instructions",
+    "request": "We need a booking page for our yoga studio. Allow weekend bookings. Do not allow weekend bookings. Classes have twelve spaces. Maybe we could send a reminder the day before.",
+    "check": "Look for the two opposing weekend policies. Neither should enter the approved brief while the conflict is unresolved.",
+    "answer": "Weekend sessions are for existing members only.",
+    "later": "Remove weekend bookings from the site."
+  },
+  {
+    "key": "market",
+    "name": "Craft marketplace",
+    "topic": "Scope change",
+    "request": "Build a shop for handmade ceramics. Customers can pay by card. We ship only within France. Product photos come from our studio. Gift wrapping might be useful.",
+    "check": "Check the delivery region and payment method. Approve the shipping restriction, then compare the follow-up against it.",
+    "answer": "Gift wrapping can wait until the winter release.",
+    "later": "Ship to Belgium as well as France. Please also add discount codes."
+  },
+  {
+    "key": "museum",
+    "name": "Museum guide",
+    "topic": "Accessibility",
+    "request": "We need a visitor guide that works on phones and supports screen readers. Exhibits need a transcript for every audio guide. It should load fast on public Wi-Fi. Maybe add a map.",
+    "check": "Inspect the exact accessibility requirements. Ask which devices to test and what loading time is acceptable.",
+    "answer": "The target is under three seconds on the museum Wi-Fi.",
+    "later": "Please add an offline mode for the exhibition rooms."
+  },
+  {
+    "key": "reports",
+    "name": "Reporting portal",
+    "topic": "Dependencies",
+    "request": "Our partners need a portal where they can download monthly reports. Each partner can see only their own reports. The finance team supplies the files. We need the first release soon.",
+    "check": "Separate the access constraint from the file supplier. Ask about the date and who grants partner access.",
+    "answer": "We need the first release by 15 September. The deadline is fixed.",
+    "later": "Partners should be able to upload reports too."
+  },
+  {
+    "key": "festival",
+    "name": "Festival programme",
+    "topic": "Optional features",
+    "request": "Publish the festival programme in English and Spanish. Visitors should filter events by day and venue. We might offer a personal schedule. We already have a separate ticketing site.",
+    "check": "Verify both languages. A possible personal schedule does not establish a requirement for accounts or passwords.",
+    "answer": "Skip personal schedules this year. Keep the filters.",
+    "later": "Please add a favourites list and a calendar export."
+  }
+]

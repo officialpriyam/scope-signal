@@ -662,8 +662,8 @@ function Page() {
                     query.has("settings") ? location.reload() : run(reload)
                   }
                 >
-                  <RefreshCw />
-                  Refresh
+                  <RefreshCw className={busy ? "refreshing" : undefined} />
+                  {busy ? "Refreshing…" : "Refresh"}
                 </button>
                 <Theme />
                 <Link

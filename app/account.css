@@ -300,10 +300,52 @@
 }
 @media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
   .shell {
-    transition: grid-template-columns 180ms ease;
+    transition: grid-template-columns 360ms cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+  .shell aside {
+    transition: padding 330ms ease;
+  }
+  .shell .sections a {
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+  .shell .sections a svg,
+  .shell .sidebarToggle svg {
+    transition: transform 220ms ease;
+  }
+  .shell .sections a:hover svg {
+    transform: translateX(2px);
+  }
+  .shell .sidebarToggle:active svg {
+    transform: scale(0.8);
   }
   .shell .navLabel {
-    transition: opacity 120ms ease;
+    white-space: nowrap;
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
+  }
+  .shell[data-compact="false"] .navLabel {
+    animation: labelIn 220ms 100ms both;
+  }
+  .shell[data-compact="true"] .navLabel {
+    transform: translateX(-6px);
+  }
+  .shell[data-compact="true"]
+    :is(a, button):is(:hover, :focus-visible)
+    .navLabel {
+    transform: translateX(0);
+  }
+  @keyframes labelIn {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
 }
 @media (min-width: 801px) and (max-height: 420px) {
@@ -429,4 +471,116 @@
 .downloads button {
   min-height: 34px;
   color: var(--teal);
+}
+
+.shell .projectViews {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  padding: 5px;
+  margin: 16px 0 6px;
+  gap: 4px;
+}
+.shell .projectViews button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.shell .projectViews button:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.shell .projectViews button[aria-pressed="true"] {
+  color: var(--teal);
+  background: var(--accent-bg);
+  border-color: color-mix(in srgb, var(--teal) 20%, transparent);
+}
+.shell .overview button {
+  border-radius: 10px;
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.shell .overview button:hover {
+  border-color: var(--teal);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px #0a352f20;
+}
+.shell .projectViews button:active,
+.shell .overview button:active {
+  transform: scale(0.97);
+}
+.shell #ledger,
+.shell #questions {
+  scroll-margin-top: 110px;
+}
+.shell article:has(> #questions:focus),
+.shell article:has(#ledger:focus) {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.shell .sidebarToggle {
+  background: var(--well);
+  border: 1px solid var(--rule);
+  color: var(--teal);
+  flex: none;
+}
+.shell .bar .ml-auto {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  min-height: 38px;
+}
+@media (min-width: 801px) {
+  .shell aside {
+    overflow-x: clip;
+  }
+  .shell aside .brand {
+    white-space: nowrap;
+    flex: none;
+  }
+  .shell[data-compact="true"] .homeLogo {
+    justify-content: center;
+  }
+}
+@media (max-width: 960px) {
+  .shell .projectViews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .shell .projectViews button {
+    font-size: 12px;
+    gap: 5px;
+    padding-inline: 2px;
+  }
+  .shell .projectViews svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell .bar .refreshing {
+    animation: refreshTurn 1s linear infinite;
+  }
+  @keyframes refreshTurn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .shell .projectViews + :is(.columns, article, .box) {
+    animation: rise 0.3s ease-out;
+  }
 }

@@ -141,6 +141,14 @@ export default function Desk({
     "Change Radar",
   ];
   const icons = [BookOpen, ClipboardCheck, History, GitCompare];
+  function jump(id: string) {
+    set(0);
+    requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    });
+  }
   const active = d.items.filter((i) => i.approval !== "SUPERSEDED");
   return (
     <>
@@ -157,28 +165,18 @@ export default function Desk({
         <div className="overview">
           <button
             onClick={() => {
-              set(0);
               choose("All");
-              requestAnimationFrame(() =>
-                document.getElementById("ledger")?.scrollIntoView(),
-              );
+              jump("ledger");
             }}
           >
             <FileSearch />
             {active.length} active items
           </button>
-          <button
-            onClick={() => {
-              set(0);
-              requestAnimationFrame(() =>
-                document.getElementById("questions")?.scrollIntoView(),
-              );
-            }}
-          >
+          <button onClick={() => jump("questions")}>
             <MessageSquareText />
             {d.gaps.length} open questions
           </button>
-          <button onClick={() => set(pending.length ? 1 : 2)}>
+          <button onClick={() => set(pending.length || !p.version ? 1 : 2)}>
             <ShieldCheck />
             {pending.length
               ? pending.length + " pending review"
@@ -188,7 +186,7 @@ export default function Desk({
           </button>
         </div>
       </div>
-      <nav>
+      <nav className="projectViews" aria-label="Project views">
         {tabs.map((t, i) => {
           const Icon = icons[i];
           return (
@@ -221,7 +219,9 @@ export default function Desk({
             </details>
             <article>
               <header>
-                <h2 id="ledger">Evidence Ledger</h2>
+                <h2 id="ledger" tabIndex={-1}>
+                  Evidence Ledger
+                </h2>
                 <select
                   className="ml-auto"
                   aria-label="Filter evidence"
@@ -279,7 +279,9 @@ export default function Desk({
           <div>
             <article>
               <p className="eyebrow">Client clarification</p>
-              <h2 id="questions">Priority questions</h2>
+              <h2 id="questions" tabIndex={-1}>
+                Priority questions
+              </h2>
               {!d.gaps.length && <p>No open questions.</p>}
               {d.gaps.slice(0, 3).map((g, i) => (
                 <section key={g.id}>

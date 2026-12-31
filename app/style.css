@@ -455,7 +455,7 @@ details blockquote {
     display: block;
   }
   .shell {
-    grid-template-columns: 190px 1fr;
+    grid-template-columns: 190px minmax(0, 1fr);
   }
   aside {
     padding: 20px 10px;

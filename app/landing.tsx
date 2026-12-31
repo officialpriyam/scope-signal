@@ -1,6 +1,6 @@
 import { FileDownload } from "./download";
 import { Theme } from "./theme";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import samples from "../backend/samples.json";
@@ -9,6 +9,12 @@ import {
   ArrowUpRight,
   BookOpen,
   GitCompare,
+  Snowflake,
+  Pause,
+  Play,
+  GitBranch,
+  Check,
+  CalendarDays,
   MessagesSquare,
   Plus,
   FileText,
@@ -52,6 +58,14 @@ const steps = [
   },
 ];
 const help = [
+  [
+    "What goes into the exported PDF?",
+    "An approved version records the agreed scope at that point in time. Download its PDF from Versions. You can return to that same version after the draft changes.",
+  ],
+  [
+    "Can I host ScopeSignal myself?",
+    "Yes. The MIT-licensed GitHub repository includes Docker Compose, PostgreSQL migrations and setup instructions for your own AI provider keys.",
+  ],
   [
     "Can I try it without an account?",
     "Read and download the fictional requests without signing in. A workspace account is required to run AI analysis, invite a client or approve a version.",
@@ -131,6 +145,174 @@ function SampleDesk({ signed }: { signed: boolean }) {
     </section>
   );
 }
+const repo = "https://github.com/officialpriyam/scope-signal";
+
+function Winter() {
+  const [season, setSeason] = useState<"off" | "winter" | "newYear">("off");
+  const [paused, pause] = useState(false);
+  useEffect(() => {
+    let timer: number;
+    function sync() {
+      clearTimeout(timer);
+      const now = new Date();
+      const january = now.getMonth() === 0 && now.getDate() <= 7;
+      const snow = now.getMonth() === 11 || january;
+      setSeason(
+        january && now.getFullYear() === 2027
+          ? "newYear"
+          : snow
+            ? "winter"
+            : "off",
+      );
+      const tomorrow = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+      );
+      timer = window.setTimeout(
+        sync,
+        Math.max(1, tomorrow.getTime() - Date.now()),
+      );
+    }
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  if (season === "off") return null;
+  return (
+    <>
+      <div aria-hidden="true" className="snowField" data-paused={paused}>
+        {Array.from({ length: 64 }, (_, i) => (
+          <span
+            key={i}
+            style={{
+              left: ((i * 37.7) % 100) + "%",
+              fontSize: 3 + ((i * 11) % 12),
+              animationDuration: 10 + ((i * 7) % 13) + "s",
+              animationDelay: -((i * 5.17) % 22) + "s",
+              opacity: 0.32 + (i % 6) * 0.1,
+            }}
+          >
+            {i % 3 === 0 ? <Snowflake /> : null}
+          </span>
+        ))}
+      </div>
+      <div className="winterTools">
+        <div role="status">
+          {season === "newYear" && (
+            <span className="greeting">
+              <Snowflake /> Happy New Year 2027!
+            </span>
+          )}
+        </div>
+        <button
+          className="snowToggle"
+          aria-label={paused ? "Resume snowfall" : "Pause snowfall"}
+          title={paused ? "Resume snowfall" : "Pause snowfall"}
+          onClick={() => pause(!paused)}
+        >
+          {paused ? <Play /> : <Pause />}
+          <Snowflake />
+        </button>
+      </div>
+    </>
+  );
+}
+
+const moments = [
+  {
+    name: "What to clarify",
+    icon: MessagesSquare,
+    field: "check",
+    hint: "Check each quote against the original request before you send questions.",
+  },
+  {
+    name: "Client reply",
+    icon: Check,
+    field: "answer",
+    hint: "Review the answer in your draft. Only the project owner can approve a new version.",
+  },
+  {
+    name: "Later request",
+    icon: CalendarDays,
+    field: "later",
+    hint: "Compare the follow-up with the approved brief in Change Radar. Choose what to bring into the next draft.",
+  },
+] as const;
+
+function Walkthrough({ signed }: { signed: boolean }) {
+  const [index, select] = useState(0);
+  const [stage, show] = useState(0);
+  const sample = samples[index],
+    step = moments[stage];
+  return (
+    <section className="below walkthrough" id="examples">
+      <div>
+        <p className="eyebrow">Fictional case files</p>
+        <h2>
+          What happens <em>after the brief?</em>
+        </h2>
+        <p>
+          Pick a project to see how a client’s reply and a later request raise
+          different decisions.
+        </p>
+        <label>
+          Sample project
+          <select
+            value={index}
+            onChange={(e) => {
+              select(Number(e.target.value));
+              show(0);
+            }}
+          >
+            {samples.map((s, i) => (
+              <option key={s.key} value={i}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Link
+          href={
+            (signed ? "/?project=new" : "/?auth=register") +
+            "&sample=" +
+            sample.key
+          }
+        >
+          Start with this sample <ArrowRight />
+        </Link>
+      </div>
+      <div className="caseFile">
+        <div className="caseIntro">
+          <small>Original request</small>
+          <p>{sample.request}</p>
+        </div>
+        <div className="caseSteps">
+          {moments.map(({ name, icon: Icon }, i) => (
+            <button
+              key={name}
+              aria-pressed={stage === i}
+              onClick={() => show(i)}
+            >
+              <Icon />
+              {name}
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">
+          <div key={sample.key + stage} className="caseDetail">
+            <p>{sample[step.field]}</p>
+            <small>{step.hint}</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Landing({ signed = false }: { signed?: boolean }) {
   const start = signed ? "/?project=new" : "/?auth=register&new";
   return (
@@ -154,7 +336,11 @@ export function Landing({ signed = false }: { signed?: boolean }) {
             <a href="#workflow">How it works</a>
 
             <Link href="/?samples">Sample library</Link>
+            <a href="#examples">Examples</a>
             <a href="#faq">FAQ</a>
+            <a href={repo} target="_blank" rel="noopener noreferrer">
+              GitHub <ArrowUpRight />
+            </a>
           </div>
           <div>
             <Theme />
@@ -168,6 +354,7 @@ export function Landing({ signed = false }: { signed?: boolean }) {
             </Link>
           </div>
         </header>
+        <Winter />
         <div className="heroSpread">
           <div className="intro">
             <div className="eyebrow">
@@ -211,6 +398,7 @@ export function Landing({ signed = false }: { signed?: boolean }) {
           ))}
         </div>
       </section>
+      <Walkthrough signed={signed} />
       <section id="faq" className="below faq">
         <div>
           <p className="eyebrow">FAQ</p>
@@ -229,6 +417,10 @@ export function Landing({ signed = false }: { signed?: boolean }) {
         </div>
       </section>
       <footer>
+        <a href={repo} target="_blank" rel="noopener noreferrer">
+          <GitBranch />
+          GitHub <ArrowUpRight />
+        </a>
         <Link href="/?legal=terms">Terms</Link>
         <Link href="/?legal=privacy">Privacy</Link>
         <Brand />

@@ -356,7 +356,16 @@ test("sidebar collapses, remembers navigation and keeps mobile labels", async ({
   await register(p);
   const aside = p.locator("#workspace-sidebar");
   const toggle = p.getByRole("button", { name: "Collapse sidebar" });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.locator(".shell").evaluate((shell) => {
+    shell.addEventListener("transitionrun", (event) => {
+      if ((event as TransitionEvent).propertyName === "grid-template-columns") {
+        shell.setAttribute("data-animated", "true");
+      }
+    });
+  });
   await toggle.press("Enter");
+  await expect(p.locator(".shell")).toHaveAttribute("data-animated", "true");
   await expect(aside).toHaveCSS("width", "76px");
   const projects = aside.getByRole("link", { name: "Projects" });
   await projects.hover();
@@ -456,4 +465,67 @@ test("logout in another tab hides project data", async ({ page: p }) => {
     p.getByRole("heading", { name: "Please sign in again" }),
   ).toBeVisible();
   await expect(p.locator(".shell")).toHaveCount(0);
+});
+
+test("winter greeting follows local midnight and samples explain later requests", async ({
+  page: p,
+}) => {
+  await p.clock.install({ time: new Date(2026, 11, 31, 23, 58) });
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.goto("/");
+  const greeting = p.getByText("Happy New Year 2027!");
+  await p.getByRole("button", { name: "Pause snowfall" }).click();
+  await expect(p.locator(".snowField span").first()).toHaveCSS(
+    "animation-play-state",
+    "paused",
+  );
+  await expect(greeting).toHaveCount(0);
+  await p.clock.fastForward(121000);
+  await expect(greeting).toBeVisible();
+  await p.getByRole("button", { name: "Resume snowfall" }).click();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await expect(p.locator(".snowField")).toBeHidden();
+  await expect(p.locator("footer a", { hasText: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/officialpriyam/scope-signal",
+  );
+  await p.getByRole("button", { name: "Later request" }).click();
+  await expect(p.locator(".caseDetail")).toContainText("loyalty programme");
+  await p.getByRole("combobox", { name: "Sample project" }).selectOption("1");
+  await expect(p.locator(".caseIntro")).toContainText("weekend bookings");
+  await p.clock.fastForward(7 * 86400000);
+  await expect(greeting).toHaveCount(0);
+});
+
+test("project shortcuts open the right panel and focus the requested section", async ({
+  page: p,
+}) => {
+  await register(p);
+  // Only the project detail response is a fixture. No model request or database edits.
+  await p.route("**/api/projects/*", async (route) => {
+    const response = await route.fetch();
+    const work: import("../app/model").Work = await response.json();
+    work.project.draft = { file: "sample.txt", items: [], gaps: [] };
+    await route.fulfill({ response, json: work });
+  });
+  await p.getByRole("link", { name: /Café website/ }).click();
+  await p.getByRole("button", { name: "No approval yet" }).click();
+  await expect(
+    p.getByRole("heading", { name: "Approve version 1" }),
+  ).toBeVisible();
+  await p.getByRole("button", { name: /open questions/ }).click();
+  await expect(p.locator("#questions")).toBeFocused();
+  await p.getByRole("button", { name: /active items/ }).click();
+  await expect(p.locator("#ledger")).toBeFocused();
+
+  await p.getByRole("button", { name: "Versions", exact: true }).click();
+  await expect(
+    p.getByRole("heading", { name: "Approved versions" }),
+  ).toBeVisible();
+  await p.getByRole("button", { name: "Change Radar", exact: true }).click();
+  await expect(
+    p.getByRole("heading", { name: "Scope Change Radar" }),
+  ).toBeVisible();
+  await p.setViewportSize({ width: 375, height: 840 });
+  await fits(p);
 });

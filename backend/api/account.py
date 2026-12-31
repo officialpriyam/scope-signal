@@ -24,7 +24,10 @@ def digest(value):
 
 
 def verify_session(request: Request, db: DB, lock=False) -> User:
-    key = digest(request.cookies.get("scope", ""))
+    token = request.cookies.get("scope")
+    if not token:
+        raise HTTPException(401, "Sign in to continue.")
+    key = digest(token)
     query = (
         select(User)
         .join(Login, Login.user == User.id)

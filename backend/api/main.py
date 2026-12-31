@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from . import views
 from .account import (
@@ -106,6 +106,15 @@ async def guard(request: Request, call_next):
         }
     )
     return result
+
+
+@app.exception_handler(OperationalError)
+async def database_unavailable(request, exc):
+    return JSONResponse(
+        {"detail": "The workspace database is unavailable. Please try again shortly."},
+        status_code=503,
+        headers={"Retry-After": "30"},
+    )
 
 
 @app.exception_handler(RequestValidationError)

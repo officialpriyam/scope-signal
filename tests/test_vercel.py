@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
-from backend.api.db import postgres_url
+from backend.api.db import database, postgres_url
 from backend.api.runtime import secure_cookie, upload_limit
 from backend.api.vercel import app
 
@@ -31,3 +32,25 @@ def test_managed_postgres_urls():
         url = postgres_url(f"{scheme}://db.example.org/db?sslmode=require")
         assert url.drivername == "postgresql+psycopg"
         assert url.query["sslmode"] == "require"
+
+
+def test_signed_out_routes_do_not_need_a_database():
+    from backend.api.vercel import service
+
+    class Offline:
+        def scalar(self, *args, **kwargs):
+            raise OperationalError("private statement", {}, Exception("private host"))
+
+    service.dependency_overrides[database] = Offline
+    try:
+        client = TestClient(app)
+        for path in ("/api/projects", "/api/session"):
+            assert client.get(path).status_code == 401
+        client.cookies.set("scope", "existing-session")
+        for path in ("/api/health", "/api/projects", "/api/session"):
+            response = client.get(path)
+            assert response.status_code == 503
+            assert response.headers["retry-after"] == "30"
+            assert "private" not in response.text
+    finally:
+        del service.dependency_overrides[database]

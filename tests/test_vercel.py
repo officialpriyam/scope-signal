@@ -54,3 +54,21 @@ def test_signed_out_routes_do_not_need_a_database():
             assert "private" not in response.text
     finally:
         del service.dependency_overrides[database]
+
+
+def test_hosted_database_precedence(monkeypatch):
+    from backend.api.db import database_url
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/scopesignal")
+    monkeypatch.setenv(
+        "SCOPE_DATABASE_URL", "postgresql://pool.example.org/db?sslmode=require"
+    )
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    assert database_url().host == "pool.example.org"
+    assert database_url().query["sslmode"] == "require"
+    monkeypatch.setenv("VERCEL_ENV", "development")
+    assert database_url().host == "localhost"
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.delenv("SCOPE_DATABASE_URL")
+    assert database_url().host == "localhost"

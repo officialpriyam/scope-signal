@@ -22,10 +22,17 @@ def postgres_url(value: str):
     return url
 
 
-engine = create_engine(
-    postgres_url(
+def database_url():
+    # The Vercel integration owns the pooled URL and rotates it independently.
+    if hosted() and os.getenv("SCOPE_DATABASE_URL"):
+        return postgres_url(os.environ["SCOPE_DATABASE_URL"])
+    return postgres_url(
         os.getenv("DATABASE_URL", "postgresql+psycopg://localhost/scopesignal")
-    ),
+    )
+
+
+engine = create_engine(
+    database_url(),
     poolclass=NullPool if hosted() else None,
     connect_args={"prepare_threshold": None, "connect_timeout": 10} if hosted() else {},
     pool_pre_ping=True,

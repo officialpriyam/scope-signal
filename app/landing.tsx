@@ -1,5 +1,6 @@
 import { FileDownload } from "./download";
 import { Theme } from "./theme";
+import { MotionToggle, useMotion } from "./motion";
 import { type CSSProperties, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -149,17 +150,12 @@ const repo = "https://github.com/officialpriyam/scope-signal";
 
 function Winter() {
   const [newYear, setNewYear] = useState(false);
-  const [paused, pause] = useState(
-    () =>
-      typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => pause(preference.matches);
-    preference.addEventListener("change", update);
-    return () => preference.removeEventListener("change", update);
-  }, []);
+  const active = useMotion();
+  const [override, setOverride] = useState<{
+    active: boolean;
+    paused: boolean;
+  }>();
+  const paused = override?.active === active ? override.paused : !active;
   useEffect(() => {
     let timer: number;
     function sync() {
@@ -212,15 +208,18 @@ function Winter() {
             </span>
           )}
         </div>
-        <button
-          className="snowToggle"
-          aria-label={paused ? "Resume snowfall" : "Pause snowfall"}
-          title={paused ? "Resume snowfall" : "Pause snowfall"}
-          onClick={() => pause(!paused)}
-        >
-          {paused ? <Play /> : <Pause />}
-          <Snowflake />
-        </button>
+        <div className="motionTools">
+          <MotionToggle />
+          <button
+            className="snowToggle"
+            aria-label={paused ? "Resume snowfall" : "Pause snowfall"}
+            title={paused ? "Resume snowfall" : "Pause snowfall"}
+            onClick={() => setOverride({ active, paused: !paused })}
+          >
+            {paused ? <Play /> : <Pause />}
+            <Snowflake />
+          </button>
+        </div>
       </div>
     </>
   );
@@ -325,6 +324,7 @@ export function Landing({ signed = false }: { signed?: boolean }) {
         <div className="landscape">
           <Image
             src={valley}
+            unoptimized
             alt=""
             fill
             priority

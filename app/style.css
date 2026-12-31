@@ -115,9 +115,10 @@ button:disabled {
   padding: 0;
   background: transparent;
 }
+button:hover,
 .link:hover,
-a:hover:not(.primary) {
-  text-decoration: underline;
+a:hover {
+  text-decoration: none;
 }
 :focus-visible {
   outline: 3px solid #138880;
@@ -528,11 +529,5 @@ details blockquote {
   }
   .public .brand {
     margin-bottom: 28px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
   }
 }

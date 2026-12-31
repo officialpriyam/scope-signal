@@ -298,7 +298,7 @@
     opacity: 1;
   }
 }
-@media (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 801px) {
   .shell {
     transition: grid-template-columns 360ms cubic-bezier(0.22, 0.8, 0.25, 1);
   }
@@ -571,7 +571,7 @@
     height: 15px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .shell .bar .refreshing {
     animation: refreshTurn 1s linear infinite;
   }
@@ -583,4 +583,137 @@
   .shell .projectViews + :is(.columns, article, .box) {
     animation: rise 0.3s ease-out;
   }
+}
+
+.confirmPanel {
+  width: min(410px, calc(100% - 32px));
+  margin: auto;
+  padding: 26px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 80px #00191455;
+}
+.confirmPanel[open] {
+  animation: rise 0.22s ease-out;
+}
+.confirmPanel::backdrop {
+  background: #07191688;
+  backdrop-filter: blur(6px);
+}
+.confirmPanel .confirmIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #ffeae6;
+  color: #a53427;
+}
+.confirmIcon svg {
+  width: 22px;
+  height: 22px;
+}
+.confirmPanel h2 {
+  font-size: 22px;
+  margin: 16px 0 9px;
+}
+.confirmPanel p {
+  color: var(--muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.confirmPanel > div:last-child {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.confirmPanel button {
+  border-radius: 10px;
+}
+html .confirmPanel button.confirmAction {
+  background: #b63228;
+  color: white;
+  border-color: transparent;
+}
+html .confirmPanel button.confirmAction:hover {
+  background: #92291e;
+}
+
+button.motionToggle {
+  min-height: 34px;
+  font-size: 12px;
+  gap: 6px;
+  border-radius: 20px;
+  padding: 7px 12px;
+  background: var(--surface);
+  color: var(--teal);
+}
+.motionToggle svg {
+  width: 14px;
+  height: 14px;
+}
+.bar .motionToggle {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+  flex: none;
+}
+.bar .motionToggle span {
+  display: none;
+}
+@media (max-width: 800px) {
+  .bar .motionToggle {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .motionTools .motionToggle span {
+    display: none;
+  }
+  .motionTools .motionToggle {
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 370px) {
+  .winterTools .greeting {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .motionTools {
+    gap: 4px;
+  }
+}
+.openingStatus p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.openingStatus p::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
+  border-top-color: var(--teal);
+  animation: refreshTurn 0.8s linear infinite;
+}
+.shell main > :is(.hub, .settings, .intake, .library),
+.shell .workspaceTitle,
+.access > section:first-child,
+.public article {
+  animation: rise 0.42s ease-out both;
+}
+.placeholder > * {
+  background-image: linear-gradient(
+    105deg,
+    var(--subtle) 30%,
+    color-mix(in srgb, var(--teal) 20%, var(--surface)) 48%,
+    var(--subtle) 66%
+  );
+  animation-duration: 1.25s;
 }

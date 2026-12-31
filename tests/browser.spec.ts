@@ -539,3 +539,53 @@ test("project shortcuts open the right panel and focus the requested section", a
   await p.setViewportSize({ width: 375, height: 840 });
   await fits(p);
 });
+
+test("hero decodes and visitor motion choice survives a reload", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("/");
+  const image = p.locator(".landscape img");
+  await image.evaluate((el: HTMLImageElement) => el.decode());
+  expect(
+    await image.evaluate((el: HTMLImageElement) => el.naturalWidth),
+  ).toBeGreaterThan(0);
+  await p.getByRole("button", { name: "Enable animations" }).click();
+  await expect(p.locator(".intro h1")).toHaveCSS(
+    "animation-name",
+    "textArrival",
+  );
+  await expect(p.locator(".snowField span").first()).toHaveCSS(
+    "animation-name",
+    "driftDown",
+  );
+  await p.reload();
+  await expect(
+    p.getByRole("button", { name: "Pause animations" }),
+  ).toBeVisible();
+  await p.getByRole("button", { name: "Pause animations" }).click();
+  await expect(p.locator(".intro h1")).toHaveCSS("animation-name", "none");
+});
+
+test("project deletion uses an in-app dialog with cancellation and confirmation", async ({
+  page: p,
+}) => {
+  await register(p);
+  await p.goto("/?projects");
+  const remove = p.getByRole("button", { name: "Delete Café website" });
+  const dialog = p.getByRole("dialog", { name: "Delete project?" });
+  await remove.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await p.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await dialog.getByRole("button", { name: "Delete project" }).click();
+  await expect(remove).toHaveCount(0);
+  await p.reload();
+  await expect(
+    p.getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
+  await expect(remove).toHaveCount(0);
+});

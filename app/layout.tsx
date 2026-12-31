@@ -20,7 +20,7 @@ export default async function Layout({
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `try{document.documentElement.dataset.theme=localStorage.getItem("scope-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{}`,
+            __html: `try{const m=localStorage.getItem("scope-motion");if(m==="on"||m==="off")document.documentElement.dataset.motion=m}catch{};try{document.documentElement.dataset.theme=localStorage.getItem("scope-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{}`,
           }}
         />
       </head>

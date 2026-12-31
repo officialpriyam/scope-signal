@@ -1,3 +1,4 @@
+import { useConfirmation } from "./confirm";
 import Link from "next/link";
 import { Skeleton } from "./skeleton";
 import { useEffect, useState, useRef } from "react";
@@ -15,6 +16,7 @@ import {
 import { api, date, Run } from "./model";
 import { Brand } from "./landing";
 import { Theme } from "./theme";
+import { MotionToggle } from "./motion";
 
 export const termsVersion = "1.1";
 export function Agreement({
@@ -317,6 +319,7 @@ export function Settings({
   run: Run;
   reload: () => Promise<void>;
 }) {
+  const [ask, confirmation] = useConfirmation();
   const [a, set] = useState<Account | null>(),
     [notice, say] = useState("");
   useEffect(() => {
@@ -351,6 +354,7 @@ export function Settings({
     });
   return (
     <div className="settings">
+      {confirmation}
       <div className="workspaceTitle">
         <p className="eyebrow">Your workspace</p>
         <h1>Account settings</h1>
@@ -513,6 +517,9 @@ export function Settings({
               Access & appearance
             </h2>
             <div className="settingLine">
+              Motion <MotionToggle />
+            </div>
+            <div className="settingLine">
               Light or dark theme
               <Theme />
             </div>
@@ -537,10 +544,15 @@ export function Settings({
             </p>
             {a.active_links > 0 && (
               <button
-                onClick={() => {
-                  if (confirm("Revoke all active links across your projects?"))
-                    revoke("links");
-                }}
+                onClick={() =>
+                  ask({
+                    title: "Revoke all review links?",
+                    detail:
+                      "Clients will lose access to every active link across your projects. Existing answers will stay in your workspace.",
+                    action: "Revoke links",
+                    accept: () => revoke("links"),
+                  })
+                }
               >
                 Revoke all review links
               </button>

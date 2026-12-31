@@ -1,3 +1,4 @@
+import { useConfirmation } from "./confirm";
 import { FileDownload } from "./download";
 import Link from "next/link";
 import { useState } from "react";
@@ -176,6 +177,7 @@ const groups = [
   "Pinned",
 ];
 export function Dashboard({ home, run, reload, all }: Props) {
+  const [ask, confirmation] = useConfirmation();
   const rows = home.projects;
   const [search, find] = useState(""),
     [filter, choose] = useState("All"),
@@ -231,6 +233,7 @@ export function Dashboard({ home, run, reload, all }: Props) {
   ];
   return (
     <div className="hub">
+      {confirmation}
       <div className="workspaceTitle">
         <p className="eyebrow">Private workspace</p>
         <h1>{all ? "Projects" : "Dashboard"}</h1>
@@ -446,19 +449,21 @@ export function Dashboard({ home, run, reload, all }: Props) {
                   <button
                     aria-label={"Delete " + p.name}
                     title="Delete"
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Permanently delete “" +
-                            p.name +
-                            "” and all sources and versions?",
-                        )
-                      )
-                        run(async () => {
-                          await api("/projects/" + p.id, undefined, "DELETE");
-                          await reload();
-                        });
-                    }}
+                    onClick={() =>
+                      ask({
+                        title: "Delete project?",
+                        detail:
+                          "Deleting “" +
+                          p.name +
+                          "” permanently removes its sources, review links and approved versions. This cannot be undone.",
+                        action: "Delete project",
+                        accept: () =>
+                          run(async () => {
+                            await api("/projects/" + p.id, undefined, "DELETE");
+                            await reload();
+                          }),
+                      })
+                    }
                   >
                     <Trash2 />
                   </button>

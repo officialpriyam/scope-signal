@@ -1,3 +1,4 @@
+import { useConfirmation } from "./confirm";
 import { FileDownload } from "./download";
 import { useSearchParams } from "next/navigation";
 import samples from "../backend/samples.json";
@@ -116,6 +117,7 @@ export default function Desk({
   linkDays: number;
   reload: () => Promise<void>;
 }) {
+  const [ask, confirmation] = useConfirmation();
   const [comparing, compare] = useState(false);
   const view = useSearchParams().get("view");
   const sample = samples.find((s) => s.key === w.project.sample_key);
@@ -152,6 +154,7 @@ export default function Desk({
   const active = d.items.filter((i) => i.approval !== "SUPERSEDED");
   return (
     <>
+      {confirmation}
       <div className="workspaceTitle">
         <p className="eyebrow">
           {p.sample ? "Sample · " : ""}Software / web &nbsp; / &nbsp; Working
@@ -439,14 +442,20 @@ export default function Desk({
                       onClick={(e) => {
                         const area =
                           e.currentTarget.form?.querySelector("textarea");
-                        if (
-                          area &&
-                          (!area.value ||
-                            confirm("Replace this message with the sample?"))
-                        ) {
+                        if (!area) return;
+                        const replace = () => {
                           area.value = sample.later;
                           area.focus();
-                        }
+                        };
+                        if (!area.value) replace();
+                        else
+                          ask({
+                            title: "Replace your message?",
+                            detail:
+                              "The sample follow-up will replace the text you entered. Your approved scope will stay unchanged.",
+                            action: "Replace message",
+                            accept: replace,
+                          });
                       }}
                     >
                       Use sample follow-up

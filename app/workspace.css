@@ -965,13 +965,7 @@ html[data-theme="dark"] {
 [data-theme="dark"] .shell .homeLogo {
   background: transparent;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pulse,
-  .spin,
-  .progressPanel {
-    animation: none;
-  }
-}
+
 .downloads {
   display: flex;
   align-items: center;

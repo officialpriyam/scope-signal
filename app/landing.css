@@ -62,8 +62,7 @@ html {
 .mast a:not(.solid):hover,
 .journey a:hover {
   color: var(--teal);
-  text-decoration: underline;
-  text-underline-offset: 6px;
+  text-decoration: none;
 }
 .solid,
 .liquid {
@@ -362,13 +361,22 @@ html {
     padding: 9px 12px;
   }
 }
+html[data-motion="off"] {
+  scroll-behavior: auto;
+}
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html:not([data-motion="on"]) {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion="on"]) *,
+  html:not([data-motion="on"]) *::before,
+  html:not([data-motion="on"]) *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -378,7 +386,7 @@ html {
     height: 820px;
   }
   .landscape img {
-    object-fit: fill;
+    object-fit: cover;
   }
 }
 @media (max-width: 750px) {
@@ -933,7 +941,7 @@ html {
     display: none;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .landing .heroSpread .intro {
     animation: none;
   }
@@ -1154,10 +1162,14 @@ html {
   font-weight: 600;
   font-size: 13px;
 }
-.winterTools .snowToggle {
+.motionTools {
   position: absolute;
   right: 0;
+  display: flex;
+  gap: 8px;
   pointer-events: auto;
+}
+.winterTools .snowToggle {
   min-height: 34px;
   padding: 7px 10px;
 }
@@ -1212,8 +1224,8 @@ html {
   font-weight: 650;
   margin-top: 18px;
 }
-.walkthrough a:hover {
-  text-decoration: underline;
+.walkthrough a:hover svg {
+  transform: translateX(3px);
 }
 .caseFile {
   border: 1px solid var(--rule);
@@ -1329,12 +1341,12 @@ html {
     font-size: 13px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+@media all {
   .snowField[data-paused="true"] {
     display: none;
   }
   /* Only an explicit click can start snow when reduced motion is enabled. */
-  .snowField[data-paused="false"] span {
+  .hero .snowField[data-paused="false"] span {
     animation-name: driftDown !important;
     animation-timing-function: linear !important;
     animation-iteration-count: infinite !important;

@@ -31,6 +31,7 @@ import Desk from "./desk";
 import { Brand, Landing } from "./landing";
 import { Dashboard, Library } from "./dashboard";
 import { Theme } from "./theme";
+import { MotionToggle } from "./motion";
 import samples from "../backend/samples.json";
 import Progress, { analyse, Stage } from "./progress";
 
@@ -696,6 +697,7 @@ function Page() {
                   <RefreshCw className={busy ? "refreshing" : undefined} />
                   {busy ? "Refreshing…" : "Refresh"}
                 </button>
+                <MotionToggle />
                 <Theme />
                 <Link
                   href="/?settings"

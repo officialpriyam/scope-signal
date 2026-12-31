@@ -37,7 +37,7 @@ export function MotionToggle() {
       }}
     >
       {active ? <Pause /> : <Play />}
-      <span>Animations {active ? "on" : "off"}</span>
+      <span>{label}</span>
     </button>
   );
 }

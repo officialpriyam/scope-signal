@@ -68,6 +68,8 @@ def parse(raw, ext, pages, limit):
 
 if __name__ == "__main__":
     try:
+        if len(sys.argv) > 4 and sys.argv[4]:
+            sys.path.insert(0, sys.argv[4])
         if sys.platform == "linux":
             import resource
 

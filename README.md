@@ -6,6 +6,18 @@ From vague request to verified project scope. A Next.js workspace and FastAPI mo
 
 [Demo walkthrough](DEMO.md) · [Architecture decisions](DECISIONS.md) · [Verification and limitations](AUDIT.md) · [MIT license](LICENSE)
 
+## Deploy to Vercel
+
+Import this repository as **one project** at the repository root. [Vercel Services](https://vercel.com/docs/services) (beta) routes `/api/*` to FastAPI on Python 3.14 and everything else to Next.js. Keep the build, output and install overrides unset. Select Node.js 24. Leave Vercel system environment variables enabled.
+
+1. Provision a managed PostgreSQL database with TLS. Use an independent database or branch for previews. Keep production secrets out of untrusted preview builds.
+2. From a trusted checkout, install the root Python dependencies as described below. Set `DATABASE_URL` in that shell to the **direct** connection string for the target database. Run `python -m alembic upgrade head` and `python -m alembic current` before the first deployment and each schema change. Back up existing data first. Builds and requests never apply migrations.
+3. In Vercel project settings, set `DATABASE_URL` to the provider's **pooled** PostgreSQL URL with TLS, including any required query parameters. Both `postgresql://` and `postgresql+psycopg://` work. Configure `OPENROUTER_API_KEY` or `SARVAM_API_KEY` for analysis. Keep these server-side. Do not copy the local environment file or set `API_INTERNAL`, `TEST_DATABASE_URL` or `NEXT_PUBLIC_*` secrets.
+4. Set production-only `APP_ORIGIN` to your canonical HTTPS origin without a trailing slash, for example `https://your-project.vercel.app`. If the domain is assigned after import, set it then and redeploy. Keep preview origins separate. Leave `ENABLE_API_DOCS` disabled.
+5. Deploy and open `/api/health` on that domain. Expect `{"ok":true}` for connectivity. Verify registration, terms, a sample PDF intake, approval and PDF export with a test account before sharing. Check deployment protection settings before sending a client link.
+
+Vercel uses secure session cookies, a 4 MiB file ceiling and a 300-second API duration setting. The parser and provider calls have their own shorter deadlines. Owner limits persist in PostgreSQL. Anonymous limits are per instance, so configure Vercel Firewall rate rules for public authentication and review endpoints before broad exposure. GitHub Actions validates the service independently of Vercel. Configure Vercel Git integration for automatic deployments on push.
+
 ## Quick start with Docker Compose
 
 1. Clone the repository and enter its directory.
@@ -33,7 +45,7 @@ Configure the two distinct PostgreSQL URLs in `.env` using the correct role and 
 
 ```sh
 alembic upgrade head
-python -m uvicorn api.main:app --no-access-log --no-proxy-headers
+python -m uvicorn backend.api.main:app --no-access-log --no-proxy-headers
 ```
 
 ```sh
@@ -46,7 +58,7 @@ The browser connects to [the Next.js server](http://127.0.0.1:3000). For a produ
 
 The [workflow](.github/workflows/verify.yml) checks pull requests, pushes to main and version tags. It checks Python formatting, types, PostgreSQL migrations and backend tests. The browser job builds both images and exercises the stack with Chromium, including accessibility checks. The jobs need no provider secrets. Live model workflows are opt-in locally.
 
-Pushing a release tag such as `v1.0.0` runs verification first. On success, GitHub Actions publishes versioned API and web images to `ghcr.io/officialpriyam/scope-signal/api` and `ghcr.io/officialpriyam/scope-signal/web` with the repository workflow token. No hosting provider is configured. To run a published pair, set `IMAGE_ROOT=ghcr.io/officialpriyam/scope-signal` and `IMAGE_TAG` to the published version, authenticate if the packages are private, run `docker compose pull api web db` and then `docker compose up -d --no-build web`.
+Pushing a release tag such as `v1.0.0` runs verification first. On success, GitHub Actions publishes versioned API and web images to `ghcr.io/officialpriyam/scope-signal/api` and `ghcr.io/officialpriyam/scope-signal/web` with the repository workflow token. To run a published pair, set `IMAGE_ROOT=ghcr.io/officialpriyam/scope-signal` and `IMAGE_TAG` to the published version, authenticate if the packages are private, run `docker compose pull api web db` and then `docker compose up -d --no-build web`.
 
 ## Configuration and privacy
 
@@ -96,9 +108,9 @@ For a proposed replacement, the decisions endpoint accepts as_addition=true with
 ## Verification
 
     .venv\Scripts\python -m pytest -q
-    .venv\Scripts\ruff check api tests
-    .venv\Scripts\ruff format --check api tests
-    .venv\Scripts\mypy api
+    .venv\Scripts\ruff check backend tests
+    .venv\Scripts\ruff format --check backend tests
+    .venv\Scripts\mypy backend
     npm.cmd run lint
     npm.cmd run typecheck
     npx.cmd prettier --check "app/**/*.{css,tsx,ts}" "tests/*.ts" proxy.ts next.config.mjs
@@ -109,7 +121,7 @@ For pytest, run `createdb scopesignal_checks` once and set `TEST_DATABASE_URL` i
 
 ## Deployment
 
-Use a managed PostgreSQL URL and run alembic upgrade head once per release. On a Linux Python 3.14 host install requirements.txt, set COOKIE_SECURE=true, and start uvicorn api.main:app --host 0.0.0.0 --port $PORT --no-access-log. Set API_INTERNAL to that HTTPS origin on the Next host before building. Use the standard Next build from the root. Configure proxy size and timeout limits, trusted client address forwarding, ingress throttling, TLS, database backups and restricted DB access. Check hosting payload caps against MAX_BYTES. Smoke-test cookie forwarding, links, uploads and provider deadlines there before accepting real client data. See DECISIONS.md for limits.
+Use a managed PostgreSQL URL and run alembic upgrade head once per release. On a Linux Python 3.14 host install requirements.txt, set COOKIE_SECURE=true, and start uvicorn backend.api.main:app --host 0.0.0.0 --port $PORT --no-access-log. Set API_INTERNAL to that HTTPS origin on the Next host before building. Use the standard Next build from the root. Configure proxy size and timeout limits, trusted client address forwarding, ingress throttling, TLS, database backups and restricted DB access. Check hosting payload caps against MAX_BYTES. Smoke-test cookie forwarding, links, uploads and provider deadlines there before accepting real client data. See DECISIONS.md for limits.
 
 For the live café smoke test with a configured OpenRouter key, set LIVE_TEST=1 in the Playwright environment and run npm.cmd test -- --grep "sample approval" --timeout=160000. This submits the public sample to the configured model. Allow up to five minutes for two provider requests and browser checks.
 

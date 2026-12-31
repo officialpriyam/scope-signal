@@ -42,6 +42,7 @@ from .db import (
 from .export import brief
 from .extract import attempts, ground, providers, tentative
 from .files import private_source, sample_document, types
+from .runtime import secure_cookie, upload_limit
 from .security import BodyLimit, anonymous, throttle
 
 docs_enabled = os.getenv("ENABLE_API_DOCS", "false").lower() == "true"
@@ -58,7 +59,7 @@ app.include_router(router)
 examples = {
     row["key"]: row
     for row in json.loads(
-        (Path(__file__).resolve().parents[1] / "app" / "samples.json").read_text(
+        (Path(__file__).resolve().parents[1] / "samples.json").read_text(
             encoding="utf8"
         )
     )
@@ -233,7 +234,7 @@ def auth(
         max_age=43200,
         httponly=True,
         samesite="strict",
-        secure=os.getenv("COOKIE_SECURE") == "true",
+        secure=secure_cookie(),
     )
     return {"email": email}
 
@@ -244,7 +245,7 @@ def logout(request: Request, response: Response, db: DB, user: Signed):
     db.commit()
     response.delete_cookie(
         "scope",
-        secure=os.getenv("COOKIE_SECURE") == "true",
+        secure=secure_cookie(),
         httponly=True,
         samesite="strict",
     )
@@ -295,7 +296,7 @@ def projects(db: DB, user: Actor):
             os.getenv("OPENROUTER_API_KEY")
             or (user.allow_sarvam and os.getenv("SARVAM_API_KEY"))
         ),
-        limit=int(os.getenv("MAX_BYTES", "5242880")),
+        limit=upload_limit(),
         pages=int(os.getenv("MAX_PAGES", "30")),
         length=int(os.getenv("MAX_TEXT", "30000")),
     )
@@ -406,7 +407,7 @@ async def analysis(
     db.rollback()
     data = bytearray()
     async for block in request.stream():
-        if len(data) + len(block) > int(os.getenv("MAX_BYTES", "5242880")):
+        if len(data) + len(block) > upload_limit():
             raise HTTPException(413, "File too large.")
         data.extend(block)
 

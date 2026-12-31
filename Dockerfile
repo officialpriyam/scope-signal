@@ -5,11 +5,11 @@ COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY alembic.ini ./
 COPY migrations/ migrations/
-COPY api/ api/
-COPY app/samples.json app/
+COPY backend/api/ backend/api/
+COPY backend/samples.json backend/
 USER 10001:10001
 EXPOSE 8000
-CMD ["python","-m","uvicorn","api.main:app","--host","0.0.0.0","--port","8000","--no-proxy-headers","--no-access-log"]
+CMD ["python","-m","uvicorn","backend.api.main:app","--host","0.0.0.0","--port","8000","--no-proxy-headers","--no-access-log"]
 
 FROM node:24-bookworm-slim AS build
 WORKDIR /srv
@@ -18,6 +18,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json next.config.mjs postcss.config.mjs proxy.ts ./
 COPY app/ app/
+COPY backend/samples.json backend/
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS web

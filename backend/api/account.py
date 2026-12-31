@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from .db import Link, Login, Project, User, database, now
+from .runtime import secure_cookie
 from .security import owner_budget
 
 router = APIRouter()
@@ -166,7 +167,7 @@ def change_password(data: Change, user: Actor, db: DB, response: Response):
     db.commit()
     response.delete_cookie(
         "scope",
-        secure=os.getenv("COOKIE_SECURE") == "true",
+        secure=secure_cookie(),
         httponly=True,
         samesite="strict",
     )
@@ -207,7 +208,7 @@ def remove(data: Removal, user: Signed, db: DB, response: Response):
     db.commit()
     response.delete_cookie(
         "scope",
-        secure=os.getenv("COOKIE_SECURE") == "true",
+        secure=secure_cookie(),
         httponly=True,
         samesite="strict",
     )

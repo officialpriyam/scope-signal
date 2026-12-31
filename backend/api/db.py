@@ -6,12 +6,17 @@ from dotenv import load_dotenv
 from sqlalchemy import JSON, ForeignKey, UniqueConstraint, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy.pool import NullPool
+
+from .runtime import hosted
 
 load_dotenv()
 
 
 def postgres_url(value: str):
     url = make_url(value)
+    if url.drivername in {"postgresql", "postgres"}:
+        url = url.set(drivername="postgresql+psycopg")
     if url.drivername != "postgresql+psycopg":
         raise ValueError("ScopeSignal requires a postgresql+psycopg:// connection.")
     return url
@@ -21,6 +26,8 @@ engine = create_engine(
     postgres_url(
         os.getenv("DATABASE_URL", "postgresql+psycopg://localhost/scopesignal")
     ),
+    poolclass=NullPool if hosted() else None,
+    connect_args={"prepare_threshold": None, "connect_timeout": 10} if hosted() else {},
     pool_pre_ping=True,
     hide_parameters=True,
 )

@@ -1,6 +1,6 @@
 import { FileDownload } from "./download";
 import { useSearchParams } from "next/navigation";
-import samples from "./samples.json";
+import samples from "../backend/samples.json";
 import { useState } from "react";
 import {
   LoaderCircle,

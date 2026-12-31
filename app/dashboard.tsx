@@ -30,7 +30,7 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { Home, Run, api, date } from "./model";
-import samples from "./samples.json";
+import samples from "../backend/samples.json";
 
 const icons = [
   Coffee,

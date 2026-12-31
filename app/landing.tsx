@@ -3,7 +3,7 @@ import { Theme } from "./theme";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import samples from "./samples.json";
+import samples from "../backend/samples.json";
 import {
   ArrowRight,
   ArrowUpRight,

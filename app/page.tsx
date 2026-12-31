@@ -30,7 +30,7 @@ import Desk from "./desk";
 import { Brand, Landing } from "./landing";
 import { Dashboard, Library } from "./dashboard";
 import { Theme } from "./theme";
-import samples from "./samples.json";
+import samples from "../backend/samples.json";
 import Progress, { analyse, Stage } from "./progress";
 
 function Access({ run }: { run: Run }) {

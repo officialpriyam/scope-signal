@@ -8,9 +8,9 @@ from docx import Document
 from fastapi.testclient import TestClient
 from reportlab.pdfgen.canvas import Canvas
 
-from api.db import Link, Session, engine
-from api.extract import Candidate, Changes, Result, Router, ground
-from api.main import app, resolve_comparison, sample
+from backend.api.db import Link, Session, engine
+from backend.api.extract import Candidate, Changes, Result, Router, ground
+from backend.api.main import app, resolve_comparison, sample
 
 
 def sample_gaps():
@@ -492,8 +492,8 @@ def test_rename_preserves_snapshot():
 
 @pytest.mark.parametrize("ext", ["txt", "docx", "pdf"])
 def test_downloadable_samples(ext, monkeypatch):
-    from api.files import types
-    from api.main import examples
+    from backend.api.files import types
+    from backend.api.main import examples
 
     c = client()
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake-test-only")
@@ -527,7 +527,7 @@ def test_downloadable_samples(ext, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fresh_limit():
-    from api.security import hits
+    from backend.api.security import hits
 
     hits.clear()
 
@@ -535,7 +535,7 @@ def fresh_limit():
 def test_consent_and_access_controls():
     from sqlalchemy import select
 
-    from api.db import User
+    from backend.api.db import User
 
     other = TestClient(app, headers={"x-scope": "1"})
     creds = dict(
@@ -581,7 +581,7 @@ def test_consent_and_access_controls():
 def test_account_removal():
     from sqlalchemy import select
 
-    from api.db import Audit, Login, Project, Proposal, Source, User, Version
+    from backend.api.db import Audit, Login, Project, Proposal, Source, User, Version
 
     c, path = approved()
     neighbor = client()
@@ -611,7 +611,7 @@ def test_account_removal():
 
 
 def test_fallback(monkeypatch):
-    from api.extract import Sarvam
+    from backend.api.extract import Sarvam
 
     c = client()
     path = "/projects/" + c.get("/projects").json()["projects"][0]["id"]
@@ -657,7 +657,7 @@ def test_fallback(monkeypatch):
 def test_sarvam_alias(monkeypatch, alias):
     import asyncio
 
-    from api.extract import Sarvam
+    from backend.api.extract import Sarvam
 
     async def responder(client, url, **kwargs):
         assert kwargs["json"]["response_format"]["type"] == "json_object"
@@ -764,8 +764,8 @@ def test_owner_can_correct_replacement(monkeypatch):
 
 
 def test_private_export_and_expiry():
-    from api.account import digest
-    from api.db import Login
+    from backend.api.account import digest
+    from backend.api.db import Login
 
     c, path = approved()
     pdf = path + "/versions/1/pdf"
@@ -804,8 +804,8 @@ def test_session_rotation_and_origin(monkeypatch):
 
 
 def test_separate_budgets():
-    from api.db import Project, UsageLimit, now
-    from api.security import throttle
+    from backend.api.db import Project, UsageLimit, now
+    from backend.api.security import throttle
 
     c = client()
     email = c.get("/account").json()["email"]
@@ -829,8 +829,8 @@ def test_separate_budgets():
 def test_revoked_while_waiting(monkeypatch):
     from sqlalchemy import delete
 
-    from api.account import digest
-    from api.db import Login
+    from backend.api.account import digest
+    from backend.api.db import Login
 
     c = client()
     path = "/projects/" + c.get("/projects").json()["projects"][0]["id"]
@@ -861,8 +861,8 @@ def test_sample_download_headers():
 def test_budget_window_reset_and_account_cascade(monkeypatch):
     from sqlalchemy import select
 
-    from api import security
-    from api.db import UsageLimit
+    from backend.api import security
+    from backend.api.db import UsageLimit
 
     c = client()
     owner = c.get("/session").json()["owner_id"]
@@ -891,7 +891,7 @@ def test_router_receives_no_database_source_id(monkeypatch, alias):
     import asyncio
     import json
 
-    from api.extract import StructuredChat
+    from backend.api.extract import StructuredChat
 
     async def respond(self, body, schema):
         assert "private-source-id" not in json.dumps(body)

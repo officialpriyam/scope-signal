@@ -1,6 +1,8 @@
 **
-!api/
-!api/*.py
+!backend/
+!backend/api/
+!backend/api/*.py
+!backend/samples.json
 !app/
 !app/*.tsx
 !app/*.ts

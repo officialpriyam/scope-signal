@@ -39,8 +39,23 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
+      - name: Smoke test the isolated Vercel service
+        working-directory: backend
+        run: |
+          python -m venv /tmp/scope-runtime
+          /tmp/scope-runtime/bin/python -m pip install -r requirements.txt
+          VERCEL=1 VERCEL_ENV=preview /tmp/scope-runtime/bin/python - <<'PY'
+          from api.vercel import app
+          from api.files import private_source, sample_document, types
+          from fastapi.testclient import TestClient
+
+          assert TestClient(app).get("/api/health").json() == {"ok": True}
+          for ext, mime in types.items():
+              data = sample_document("Sample scope", ext)
+              assert private_source("sample", "sample." + ext, data, mime).parts
+          PY
       - run: python -m pip install -r requirements.txt
-      - run: ruff check api tests && ruff format --check api tests && mypy api
+      - run: ruff check backend tests && ruff format --check backend tests && mypy backend
       - name: Verify migrations and isolated PostgreSQL tests
         run: |
           PGPASSWORD=ci-only createdb -h 127.0.0.1 -U postgres scope_checks

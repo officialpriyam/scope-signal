@@ -4,6 +4,7 @@ export default {
   // Allow bounded parsing and the provider request to finish before the proxy closes.
   experimental: { proxyTimeout: 130000, agentUpgrade: false },
   async rewrites() {
+    if (process.env.VERCEL === "1") return [];
     return [
       {
         source: "/api/:path*",

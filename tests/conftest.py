@@ -35,7 +35,7 @@ os.environ["DATABASE_URL"] = target.update_query_dict(
 
 
 def pytest_sessionstart(session):
-    from api.db import engine
+    from backend.api.db import engine
 
     with engine.begin() as conn:
         conn.execute(CreateSchema(schema))
@@ -47,7 +47,7 @@ def pytest_sessionstart(session):
 
 
 def cleanup():
-    from api.db import engine
+    from backend.api.db import engine
 
     with engine.begin() as conn:
         conn.execute(DropSchema(schema, cascade=True))

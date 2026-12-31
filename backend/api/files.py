@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 from functools import lru_cache
+from importlib.util import find_spec
 from io import BytesIO
 from pathlib import Path
 
@@ -32,6 +33,13 @@ def private_source(pid, name, raw, mime):
         raise HTTPException(
             415, "Choose a PDF, DOCX or UTF-8 TXT with matching file type."
         )
+    # Vercel installs wheels outside the system site-packages. Pass only the
+    # dependency directory to the isolated interpreter, never the parent's env.
+    module = {"pdf": "pymupdf", "docx": "docx"}.get(ext)
+    spec = find_spec(module) if module else None
+    packages = (
+        str(Path(spec.origin).resolve().parents[1]) if spec and spec.origin else ""
+    )
     try:
         worker = subprocess.run(
             [
@@ -41,15 +49,19 @@ def private_source(pid, name, raw, mime):
                 ext,
                 os.getenv("MAX_PAGES", "30"),
                 os.getenv("MAX_TEXT", "30000"),
+                packages,
             ],
             input=raw,
             capture_output=True,
             check=True,
             timeout=15,
             env={
-                k: v
-                for k, v in os.environ.items()
-                if k.upper() in ("SYSTEMROOT", "PATH", "TEMP", "TMP", "WINDIR")
+                "OPENBLAS_NUM_THREADS": "1",
+                **{
+                    k: v
+                    for k, v in os.environ.items()
+                    if k.upper() in ("SYSTEMROOT", "PATH", "TEMP", "TMP", "WINDIR")
+                },
             },
         )
         parts = json.loads(worker.stdout)
